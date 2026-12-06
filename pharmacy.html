@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>مخزون الصيدلية - دوائي ما يضيع</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a7560">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbf8f1;--card:#fff;--ink:#173a30;--mute:#6b7a74;--line:#e6e2d6;--brand:#1a7560;--pale:#e8f1ea}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:16px}
+h1{font-size:1.6rem;font-weight:800;margin:0}h2{font-size:1.2rem;font-weight:800;margin:0 0 10px}
+.sub{color:var(--mute);margin:4px 0 0}
+.logo{display:flex;gap:12px;align-items:center}
+.pill{width:52px;height:52px;border-radius:14px;background:var(--pale);display:grid;place-items:center;font-size:1.6rem}
+a.back{display:inline-block;margin-top:10px;color:var(--brand);font-weight:700}
+label{display:block;font-weight:500;margin:12px 0 4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:#fdfcf8;border:1px solid var(--line);border-radius:14px;padding:12px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+button{font:inherit;font-weight:700;border:0;border-radius:16px;padding:14px 16px;cursor:pointer;background:var(--brand);color:#fff;width:100%}
+button.soft{background:var(--pale);color:var(--brand)}
+button.ghost{background:transparent;color:var(--brand);border:1px solid var(--line);width:auto;padding:6px 12px}
+.row{display:flex;gap:10px;margin:12px 0}.row>*{flex:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+button.chip{width:auto;padding:8px 14px;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500;border-radius:999px}
+button.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.med{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-inline-start:6px solid #1d7a4d;border-radius:18px;padding:12px;margin-bottom:12px}
+.med.warn{border-inline-start-color:#c98200}.med.bad{border-inline-start-color:#b3261e}
+.info{flex:1;min-width:0}.info small{display:block;color:var(--mute)}
+.acts{display:flex;flex-direction:column;gap:6px}
+.tag{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:700;margin:4px 0 0 4px;background:#e3f4ea;color:#1d7a4d}
+.tag.w{background:#fdf0d9;color:#8a5a00}.tag.b{background:#fbe4e2;color:#b3261e}
+button.x{width:auto;padding:0 8px;background:none;color:#b3261e;border-radius:8px}
+.empty{color:var(--mute);text-align:center;padding:22px;border:1.5px dashed var(--line);border-radius:16px}
+.err{color:#b3261e;min-height:1.4em;margin:8px 0 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="box">
+  <div class="logo"><div class="pill">🏥</div><h1>مخزون الصيدلية</h1></div>
+  <p class="sub">الأصناف والدفعات والحد الأدنى. منفصل عن قائمة أدويتي الشخصية.</p>
+  <a class="back" href="./">← العودة إلى أدويتي</a>
+</div>
+
+<section id="noAuth" class="hide"><div class="box">
+  <h2>سجّل الدخول أولاً</h2>
+  <p class="sub">ادخل بحسابك من التطبيق الرئيسي ثم ارجع إلى هنا.</p>
+  <a class="back" href="./">فتح التطبيق الرئيسي</a>
+</div></section>
+
+<section id="main" class="hide">
+  <div class="chips" id="filters">
+    <button class="chip on" data-f="all">الكل <b>0</b></button>
+    <button class="chip" data-f="low">ناقص <b>0</b></button>
+    <button class="chip" data-f="near">قريب الانتهاء <b>0</b></button>
+    <button class="chip" data-f="exp">منتهٍ <b>0</b></button>
+  </div>
+  <div class="row">
+    <button id="addItem">+ صنف جديد</button>
+    <button class="soft" id="importBtn">نسخ من أدويتي</button>
+  </div>
+  <p class="sub" id="msg"></p>
+  <div id="list" style="margin-top:12px"></div>
+</section>
+</div>
+
+<div id="itemM" class="modal hide"><div class="sheet">
+  <h2 id="iTitle">صنف جديد</h2>
+  <label for="iName">اسم الصنف</label><input id="iName">
+  <label for="iForm">الشكل</label>
+  <select id="iForm"><option value="">اختر الشكل</option><option>حبوب</option><option>كبسولة</option><option>شراب</option><option>حقنة</option><option>قطرة</option><option>كريم / مرهم</option><option>لبوس</option><option>بخاخ</option><option>أخرى</option></select>
+  <label for="iBarcode">الباركود (اختياري)</label><input id="iBarcode" dir="ltr" inputmode="numeric">
+  <label for="iMin">الحد الأدنى (ينبّه عند النزول عنه)</label><input id="iMin" type="number" min="0" dir="ltr">
+  <label for="iTarget">الكمية المستهدفة (تُطلب للوصول إليها)</label><input id="iTarget" type="number" min="0" dir="ltr">
+  <p class="err" id="iErr"></p>
+  <div class="row"><button id="iSave">حفظ</button><button class="soft" data-close="itemM">إلغاء</button></div>
+</div></div>
+
+<div id="batchM" class="modal hide"><div class="sheet">
+  <h2>إضافة دفعة</h2>
+  <label for="bQty">الكمية</label><input id="bQty" type="number" min="1" value="1" dir="ltr">
+  <label for="bExp">تاريخ انتهاء الصلاحية</label><input id="bExp" type="date" dir="ltr">
+  <p class="err" id="bErr"></p>
+  <div class="row"><button id="bSave">حفظ</button><button class="soft" data-close="batchM">إلغاء</button></div>
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDF8_Q8aUVeRAVZ5ZSAN65mH-Dxal6I-I4",
+  authDomain: "drug-expiry-5d573.firebaseapp.com",
+  projectId: "drug-expiry-5d573",
+  storageBucket: "drug-expiry-5d573.firebasestorage.app",
+  messagingSenderId: "644152535840",
+  appId: "1:644152535840:web:358f7012fc395ac3d04545"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const daysLeft = x => { const t = new Date(); t.setHours(0,0,0,0); return Math.round((new Date(x + "T00:00:00") - t) / 86400000); };
+
+let pid = null, items = [], batches = [], unsubs = [], filter = "all", editId = null, batchItem = null;
+const col = n => collection(db, "pharmacies", pid, n);
+
+onAuthStateChanged(auth, async u => {
+  unsubs.forEach(f => f()); unsubs = [];
+  $("noAuth").classList.toggle("hide", !!u);
+  $("main").classList.toggle("hide", !u);
+  if (!u) return;
+  pid = u.uid;
+  try {
+    const r = doc(db, "pharmacies", pid);
+    if (!(await getDoc(r)).exists())
+      await setDoc(r, { ownerUid: pid, members: { [pid]: "owner" }, createdAt: serverTimestamp() });
+  } catch (e) { $("msg").textContent = "تعذّر الإعداد. تأكد من نشر قواعد Firebase الجديدة."; return; }
+  const err = () => $("msg").textContent = "تعذّر تحميل البيانات. تأكد من قواعد Firebase.";
+  unsubs.push(onSnapshot(col("items"), s => { items = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
+  unsubs.push(onSnapshot(col("batches"), s => { batches = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
+});
+
+function calc(it) {
+  const bs = batches.filter(b => b.itemId === it.id).sort((a, b) => a.expiry < b.expiry ? -1 : 1);
+  const live = bs.filter(b => daysLeft(b.expiry) >= 0), exp = bs.filter(b => daysLeft(b.expiry) < 0 && +b.qty > 0);
+  const sum = a => a.reduce((s, b) => s + (+b.qty || 0), 0);
+  const stock = sum(live), near = live.filter(b => daysLeft(b.expiry) <= 30);
+  return { it, bs, stock, near, nearQty: sum(near), exp, expQty: sum(exp), low: stock < (+it.min || 0) };
+}
+
+function card(r) {
+  const { it, bs, stock, near, nearQty, exp, expQty, low } = r, tg = +it.target || 0;
+  const cls = low ? "bad" : near.length ? "warn" : "";
+  const need = low && tg > stock ? tg - stock : 0;
+  return `<div class="med ${cls}"><div class="info"><b>${esc(it.name)}</b>
+    <small>${esc([it.form, it.barcode].filter(Boolean).join(" · "))}</small>
+    <small>المخزون الصالح: <b>${stock}</b> · الحد الأدنى: ${+it.min || 0} · المستهدف: ${tg}</small>
+    ${low ? `<span class="tag b">ناقص${need ? " · المطلوب: " + need : ""}</span>` : ""}
+    ${near.length ? `<span class="tag w">قريب الانتهاء: ${nearQty}</span>` : ""}
+    ${exp.length ? `<span class="tag b">منتهٍ: ${expQty}</span>` : ""}
+    ${bs.map(b => `<small dir="ltr" style="text-align:right">${esc(b.expiry)} × ${esc(b.qty)} <button class="x" data-delb="${b.id}">✕</button></small>`).join("")}
+  </div><div class="acts">
+    <button class="ghost" data-batch="${it.id}">+ دفعة</button>
+    <button class="ghost" data-edit="${it.id}">تعديل</button>
+    <button class="ghost" data-delit="${it.id}">حذف</button></div></div>`;
+}
+
+function render() {
+  const rows = items.map(calc).sort((a, b) => (a.it.name || "").localeCompare(b.it.name || "", "ar"));
+  const F = { all: () => true, low: r => r.low, near: r => r.near.length, exp: r => r.exp.length };
+  document.querySelectorAll("[data-f]").forEach(b => {
+    const k = b.dataset.f; b.classList.toggle("on", k === filter);
+    b.querySelector("b").textContent = rows.filter(F[k]).length;
+  });
+  const show = rows.filter(F[filter]);
+  $("list").innerHTML = show.length ? show.map(card).join("") : '<p class="empty">لا توجد أصناف هنا.</p>';
+}
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return; const d = t.dataset;
+  try {
+    if (d.f) { filter = d.f; render(); }
+    if (d.close) $(d.close).classList.add("hide");
+    if (d.edit) openItem(d.edit);
+    if (d.batch) { batchItem = d.batch; $("bQty").value = 1; $("bExp").value = ""; $("bErr").textContent = ""; $("batchM").classList.remove("hide"); }
+    if (d.delb && confirm("حذف هذه الدفعة؟")) await deleteDoc(doc(db, "pharmacies", pid, "batches", d.delb));
+    if (d.delit && confirm("حذف الصنف وكل دفعاته؟")) {
+      const w = writeBatch(db);
+      w.delete(doc(db, "pharmacies", pid, "items", d.delit));
+      batches.filter(b => b.itemId === d.delit).forEach(b => w.delete(doc(db, "pharmacies", pid, "batches", b.id)));
+      await w.commit();
+    }
+  } catch (err) { $("msg").textContent = "تعذّرت العملية: " + err.code; }
+});
+
+function openItem(id) {
+  editId = id || null; const it = items.find(x => x.id === id) || {};
+  $("iTitle").textContent = id ? "تعديل صنف" : "صنف جديد";
+  $("iName").value = it.name ?? ""; $("iForm").value = it.form ?? ""; $("iBarcode").value = it.barcode ?? "";
+  $("iMin").value = it.min ?? ""; $("iTarget").value = it.target ?? "";
+  $("iErr").textContent = ""; $("itemM").classList.remove("hide");
+}
+$("addItem").onclick = () => openItem();
+
+$("iSave").onclick = async () => {
+  const name = $("iName").value.trim();
+  if (!name) { $("iErr").textContent = "اسم الصنف مطلوب."; return; }
+  const data = { name, form: $("iForm").value, barcode: $("iBarcode").value.trim(),
+    min: Math.max(0, +$("iMin").value || 0), target: Math.max(0, +$("iTarget").value || 0) };
+  if (data.target && data.target < data.min) { $("iErr").textContent = "المستهدف يجب ألا يقل عن الحد الأدنى."; return; }
+  try {
+    if (editId) await updateDoc(doc(db, "pharmacies", pid, "items", editId), data);
+    else await addDoc(col("items"), { ...data, createdAt: serverTimestamp() });
+    $("itemM").classList.add("hide");
+  } catch (e) { $("iErr").textContent = "تعذّر الحفظ: " + e.code; }
+};
+
+$("bSave").onclick = async () => {
+  const qty = parseInt($("bQty").value), expiry = $("bExp").value;
+  if (!(qty > 0) || !expiry) { $("bErr").textContent = "الكمية وتاريخ الانتهاء مطلوبان."; return; }
+  try {
+    await addDoc(col("batches"), { itemId: batchItem, qty, expiry, createdAt: serverTimestamp() });
+    $("batchM").classList.add("hide");
+  } catch (e) { $("bErr").textContent = "تعذّر الحفظ: " + e.code; }
+};
+
+/* نسخ أدويتك الشخصية إلى المخزون (قراءة فقط من القائمة الأصلية) */
+$("importBtn").onclick = async () => {
+  if (!confirm("سيتم نسخ أدويتك الشخصية إلى المخزون. القائمة الأصلية لن تتغير. متابعة؟")) return;
+  $("msg").textContent = "جارٍ النسخ...";
+  try {
+    const snap = await getDocs(collection(db, "users", pid, "medicines")), w = writeBatch(db);
+    const have = new Set(batches.map(b => b.importedFrom).filter(Boolean)), map = {};
+    items.forEach(i => map[(i.barcode || i.name || "").toLowerCase()] = i.id);
+    let n = 0;
+    snap.docs.slice(0, 200).forEach(d => {
+      const m = d.data(), key = (m.barcode || m.name || "").toLowerCase();
+      if (have.has(d.id) || !key || !m.expiry) return;
+      let id = map[key];
+      if (!id) {
+        const r = doc(col("items")); id = r.id; map[key] = id;
+        w.set(r, { name: m.name || key, form: m.form || "", barcode: m.barcode || "", min: 0, target: 0, createdAt: serverTimestamp() });
+      }
+      w.set(doc(col("batches")), { itemId: id, qty: m.qty || 1, expiry: m.expiry, importedFrom: d.id, createdAt: serverTimestamp() });
+      n++;
+    });
+    if (n) await w.commit();
+    $("msg").textContent = n ? `تم نسخ ${n} دفعة.` : "لا توجد أدوية جديدة للنسخ.";
+  } catch (e) { $("msg").textContent = "تعذّر النسخ: " + e.code; }
+};
+</script>
+</body>
+</html>
